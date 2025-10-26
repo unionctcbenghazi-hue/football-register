@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏆 تسجيل الفرق - كلية تقنيات الحاسوب 🏆</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@500;700&display=swap');
+body {
+  margin: 0;
+  font-family: 'Cairo', sans-serif;
+  background: linear-gradient(135deg,#0B1B46,#1E3A8A);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+}
+.hero {
+  text-align: center;
+  padding: 25px 10px;
+  background: linear-gradient(180deg,#0B1B46,#162D74);
+  border-bottom: 3px solid #FFD700;
+  box-shadow: 0 4px 25px rgba(0,0,0,.5);
+}
+.logo {
+  width: 120px;
+  border-radius: 50%;
+  box-shadow: 0 0 25px rgba(255,255,255,0.4);
+}
+.container {
+  background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(15px);
+  border-radius: 20px;
+  padding: 25px;
+  margin-top: 20px;
+  width: 90%;
+  max-width: 650px;
+  box-shadow: 0 0 30px rgba(0,0,0,.3);
+}
+.card {
+  background: rgba(255,255,255,0.08);
+  border-radius: 10px;
+  padding: 15px;
+  margin-bottom: 20px;
+}
+h2{color:#FFD700;margin-bottom:10px}
+.player-block {
+  background: rgba(255,255,255,0.08);
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+input {
+  width: 100%;
+  padding: 10px;
+  margin-top: 8px;
+  border-radius: 8px;
+  border: none;
+  font-size: 1rem;
+  outline: none;
+}
+.btn{
+  width:100%;
+  padding:12px;
+  border-radius:10px;
+  border:none;
+  font-weight:bold;
+  font-size:1rem;
+  cursor:pointer;
+  transition:.3s;
+  margin-top:10px;
+  background:#FFD700;
+  color:#0B1B46;
+}
+.btn:hover{
+  background:#f0c000;
+  transform:scale(1.03);
+}
+
+/* زر الأدمن الاحترافي */
+.admin-btn {
+  display:block;
+  text-align:center;
+  width:100%;
+  margin-top:20px;
+  padding:14px;
+  font-weight:bold;
+  font-size:1.1rem;
+  border:none;
+  border-radius:12px;
+  color:#0B1B46;
+  background: linear-gradient(90deg,#FFD700,#FFDD55,#FFD700);
+  background-size:200% auto;
+  box-shadow:0 4px 15px rgba(255,215,0,0.3);
+  cursor:pointer;
+  transition: all 0.4s ease;
+}
+.admin-btn:hover {
+  background-position:right center;
+  transform: scale(1.05);
+  box-shadow:0 0 20px rgba(255,215,0,0.6);
+}
+.admin-btn span {margin-left:6px;}
+
+.success-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(135deg, #28a745, #218838);
+  color: #fff;
+  padding: 20px 30px;
+  border-radius: 15px;
+  font-size: 1.2rem;
+  font-weight: bold;
+  box-shadow: 0 0 30px rgba(0,255,0,0.4);
+  opacity: 0;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  z-index: 9999;
+}
+.success-popup.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.05);
+}
+footer {
+  margin-top: 30px;
+  text-align: center;
+  padding: 10px;
+  color: #ccc;
+  border-top: 2px solid #FFD700;
+}
+</style>
+</head>
+
+<body>
+
+<header class="hero">
+  <img src="526947875_122130328196855378_3666255758100898558_n.jpg" class="logo" alt="شعار الكلية">
+  <h1>🏆 تسجيل الفرق - كلية تقنيات الحاسوب 🏆</h1>
+</header>
+
+<div class="container">
+  <form id="teamForm">
+    <div class="card">
+      <h2>📋 بيانات الفريق</h2>
+      <input type="text" id="teamName" placeholder="اسم الفريق" required>
+    </div>
+
+    <div class="card">
+      <h2>👥 بيانات اللاعبين (6 لاعبين)</h2>
+      <div id="playersContainer"></div>
+    </div>
+
+    <button type="submit" class="btn">✅ حفظ الفريق</button>
+  </form>
+
+  <p id="statusMsg"></p>
+
+  <a href="admin.html">
+    <button class="admin-btn">🔐 دخول المشرف <span>عرض الفرق</span></button>
+  </a>
+</div>
+
+<footer>
+  <p>© اتحاد طلبة كلية تقنيات الحاسوب - بنغازي</p>
+</footer>
+
+<div id="successPopup" class="success-popup">✅ تم حفظ الفريق بنجاح!</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, push } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+// إعداد Firebase الخاص بك
+const firebaseConfig = {
+  apiKey: "AIzaSyDBkyXG4HxHYwoleIbnpYHUzQIKbQP11Og",
+  authDomain: "football-register.firebaseapp.com",
+  databaseURL: "https://football-register-default-rtdb.firebaseio.com",
+  projectId: "football-register",
+  storageBucket: "football-register.firebasestorage.app",
+  messagingSenderId: "363157934267",
+  appId: "1:363157934267:web:691ae04e2b58e6554bd99e",
+  measurementId: "G-8NR3YDN49V"
+};
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// إنشاء 6 لاعبين ديناميكيًا
+const playersContainer = document.getElementById("playersContainer");
+for (let i = 1; i <= 6; i++) {
+  playersContainer.innerHTML += `
+    <div class="player-block">
+      <h3>اللاعب ${i}</h3>
+      <input type="text" id="playerName${i}" placeholder="اسم اللاعب ${i}" required>
+      <input type="text" id="studentId${i}" placeholder="الرقم الدراسي (يبدأ بـ 143)" required>
+      <input type="tel" id="phone${i}" placeholder="رقم الهاتف" required>
+    </div>`;
+}
+
+const form = document.getElementById("teamForm");
+const msg = document.getElementById("statusMsg");
+const popup = document.getElementById("successPopup");
+
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  const team = document.getElementById("teamName").value.trim();
+  if (!team) { msg.textContent = "⚠️ أدخل اسم الفريق"; return; }
+
+  const players = [];
+  for (let i = 1; i <= 6; i++) {
+    const name = document.getElementById(`playerName${i}`).value.trim();
+    const id = document.getElementById(`studentId${i}`).value.trim();
+    const phone = document.getElementById(`phone${i}`).value.trim();
+    if (!name || !id || !phone) { msg.textContent = `⚠️ أكمل بيانات اللاعب ${i}`; return; }
+    if (!id.startsWith("143")) { msg.textContent = `❌ الرقم الدراسي للاعب ${i} يجب أن يبدأ بـ 143`; return; }
+    players.push({ name, id, phone });
+  }
+
+  try {
+    await push(ref(db, "teams"), { teamName: team, players });
+    msg.textContent = "";
+    form.reset();
+    popup.classList.add("show");
+    setTimeout(() => popup.classList.remove("show"), 3000);
+  } catch (err) {
+    msg.textContent = "❌ خطأ أثناء الحفظ!";
+    console.error(err);
+  }
+});
+</script>
+</body>
+</html>
